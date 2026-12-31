@@ -116,7 +116,7 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
     }
 
     private fun drawGreeting(canvas: Canvas, state: NewYear) {
-        val base = min(width / 4f, height / 2.4f)
+        val base = min(width / 4f, height / 4.2f)
         bold.color = gold
         bold.textSize = fit(bold, "Frohes neues", base * 0.9f, width * 0.88f)
         val line = bold.textSize * 1.1f
