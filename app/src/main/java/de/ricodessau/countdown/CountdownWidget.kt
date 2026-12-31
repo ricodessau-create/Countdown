@@ -14,10 +14,10 @@ class CountdownWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
     companion object {
-        fun refresh(context: Context) {
+        fun views(context: Context): RemoteViews {
             val state = NewYear.at(ZonedDateTime.now())
             val unit = if (state.daysLeft == 1L) "Tag" else "Tage"
-            val views = RemoteViews(context.packageName, R.layout.countdown_widget).apply {
+            return RemoteViews(context.packageName, R.layout.countdown_widget).apply {
                 setTextViewText(R.id.widget_number, state.daysLeft.toString())
                 setTextViewText(R.id.widget_label, "$unit bis ${state.nextYear}")
                 setOnClickPendingIntent(
@@ -27,8 +27,11 @@ class CountdownWidget : AppWidgetProvider() {
                     ),
                 )
             }
+        }
+
+        fun refresh(context: Context) {
             AppWidgetManager.getInstance(context)
-                .updateAppWidget(ComponentName(context, CountdownWidget::class.java), views)
+                .updateAppWidget(ComponentName(context, CountdownWidget::class.java), views(context))
         }
     }
 }

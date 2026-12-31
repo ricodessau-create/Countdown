@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Farben der RicoDessau-Familie, übernommen vom Andromeda Browser. -->
 <resources>
-    <color name="night">#0A0D1F</color>
-    <color name="gold">#FFD166</color>
-    <color name="ink">#F6F1E4</color>
+    <color name="background">#080B18</color>
+    <color name="panel">#101528</color>
+    <color name="border">#2191A1DC</color>
+    <color name="ink">#EEF1FF</color>
+    <color name="muted">#9AA4C2</color>
+    <color name="purple">#A855F7</color>
+    <color name="blue">#39A9FF</color>
+    <color name="cyan">#45E1FF</color>
+    <color name="lilac">#A77CFF</color>
+    <color name="symbol_top">#121B43</color>
+    <color name="symbol_bottom">#080D20</color>
+    <color name="symbol_border">#A65197FF</color>
+    <color name="icon_top">#7147D6</color>
 </resources>

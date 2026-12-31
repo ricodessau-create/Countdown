@@ -2,6 +2,8 @@
 
 Countdown bis Neujahr, startet jedes Jahr automatisch neu. Um Mitternacht gibt es eine Stunde Feuerwerk.
 
+Farben, Markenzeichen und Icon folgen dem Look der RicoDessau-Familie (Vorbild: Andromeda Browser).
+
 ## Android-App
 
 Kotlin, ab Android 8.0, ohne Internetzugriff. Mit Startbildschirm-Widget (Tage bis Neujahr).

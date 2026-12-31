@@ -5,17 +5,24 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import java.time.Duration
 import java.time.ZonedDateTime
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** Zeichnet die ganze App im Look der RicoDessau-Familie. */
 @SuppressLint("ViewConstructor")
 class CountdownView(context: Context, private val offset: Duration) : View(context) {
 
@@ -24,15 +31,19 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
     }
 
     private val density = resources.displayMetrics.density
-    private val gold = context.getColor(R.color.gold)
+    private val night = context.getColor(R.color.background)
+    private val panel = context.getColor(R.color.panel)
+    private val border = context.getColor(R.color.border)
     private val ink = context.getColor(R.color.ink)
-    private val muted = Color.parseColor("#B9BDD6")
-    private val sparkColors = intArrayOf(
-        gold, Color.parseColor("#FF5D73"), Color.parseColor("#5CE1E6"),
-        Color.parseColor("#A78BFA"), Color.parseColor("#7EE787"), Color.WHITE,
-    )
+    private val muted = context.getColor(R.color.muted)
+    private val purple = context.getColor(R.color.purple)
+    private val blue = context.getColor(R.color.blue)
+    private val cyan = context.getColor(R.color.cyan)
+    private val lilac = context.getColor(R.color.lilac)
+    private val sparkColors = intArrayOf(purple, blue, cyan, lilac, Color.WHITE)
 
-    private val bold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    /** Große Schrift im Familien-Verlauf. */
+    private val display = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
         fontFeatureSettings = "tnum"
@@ -41,8 +52,23 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
+    private val brand = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val glow = Paint()
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
 
+    private val symbolFill = LinearGradient(
+        0f, 0f, dp(34), dp(34),
+        context.getColor(R.color.symbol_top), context.getColor(R.color.symbol_bottom), Shader.TileMode.CLAMP,
+    )
+    private val symbolBorder = context.getColor(R.color.symbol_border)
+    private val orbit = LinearGradient(dp(-22), 0f, dp(22), 0f, purple, cyan, Shader.TileMode.CLAMP)
+    private val brandFont = Typeface.create("sans-serif-black", Typeface.NORMAL)
+    private val symbolFont = Typeface.create("sans-serif-black", Typeface.ITALIC)
+
+    private var glows = emptyList<Shader>()
     private val stars = List(90) {
         Triple(Random.nextFloat(), Random.nextFloat(), Random.nextFloat() * 0.8f + 0.3f)
     }
@@ -50,9 +76,48 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
     private var lastFrame = 0L
     private var nextRocket = 0L
 
+    private fun dp(value: Int) = value * density
+    private val centerX get() = (paddingLeft + width - paddingRight) / 2f
+    private val centerY get() = (paddingTop + height - paddingBottom) / 2f
+    private val innerWidth get() = (width - paddingLeft - paddingRight).toFloat()
+    private val innerHeight get() = (height - paddingTop - paddingBottom).toFloat()
+
+    @Suppress("DEPRECATION") // Die neuen Insets gibt es erst ab Android 11.
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        setPadding(
+            insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+            insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
+        )
+        updateShaders()
+        return insets
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = updateShaders()
+
+    private fun updateShaders() {
+        if (width == 0 || height == 0) return
+        val reach = min(innerWidth / 2f, innerHeight * 0.7f)
+        display.shader = LinearGradient(
+            centerX - reach, 0f, centerX + reach, 0f,
+            intArrayOf(purple, blue, cyan), null, Shader.TileMode.CLAMP,
+        )
+        val size = max(width, height).toFloat()
+        glows = listOf(
+            RadialGradient(
+                width * 0.8f, height * 0.25f, size * 0.55f,
+                Color.argb(120, 75, 60, 190), Color.TRANSPARENT, Shader.TileMode.CLAMP,
+            ),
+            RadialGradient(
+                width * 0.1f, height * 0.9f, size * 0.45f,
+                Color.argb(70, 40, 110, 200), Color.TRANSPARENT, Shader.TileMode.CLAMP,
+            ),
+        )
+    }
+
     override fun onDraw(canvas: Canvas) {
         val state = NewYear.at(ZonedDateTime.now().plus(offset))
         drawSky(canvas, state.isParty)
+        drawBrand(canvas)
         when {
             state.isNewYearsDay -> drawGreeting(canvas, state)
             state.secondsLeft <= 10 -> drawFinal(canvas, state)
@@ -67,7 +132,12 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         val dt = if (lastFrame == 0L) 0f else min((now - lastFrame) / 1000f, 0.05f)
         lastFrame = now
 
-        dot.color = Color.parseColor("#8F96C4")
+        canvas.drawColor(night)
+        for (shader in glows) {
+            glow.shader = shader
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glow)
+        }
+        dot.color = muted
         for ((x, y, r) in stars) canvas.drawCircle(x * width, y * height, r * density, dot)
 
         if (party && now > nextRocket && ValueAnimator.areAnimatorsEnabled()) {
@@ -100,35 +170,85 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         }
     }
 
+    /** Markenzeichen mit Orbit-Ring und Schriftzug, wie in der Titelleiste von Andromeda. */
+    private fun drawBrand(canvas: Canvas) {
+        val size = dp(34)
+        canvas.save()
+        canvas.translate(paddingLeft + dp(18), paddingTop + dp(14))
+
+        box.set(0f, 0f, size, size)
+        fill.shader = symbolFill
+        canvas.drawRoundRect(box, dp(10), dp(10), fill)
+        fill.shader = null
+
+        canvas.save()
+        canvas.clipRect(box)
+        canvas.translate(size / 2, size / 2)
+        canvas.rotate(-28f)
+        box.set(-dp(22), -dp(8), dp(22), dp(8))
+        stroke.shader = orbit
+        stroke.strokeWidth = dp(2)
+        canvas.drawOval(box, stroke)
+        stroke.shader = null
+        canvas.restore()
+
+        brand.typeface = symbolFont
+        brand.textAlign = Paint.Align.CENTER
+        brand.letterSpacing = 0f
+        brand.textSize = dp(22)
+        brand.color = ink
+        canvas.drawText("C", size / 2, size / 2 - (brand.ascent() + brand.descent()) / 2, brand)
+
+        box.set(0f, 0f, size, size)
+        stroke.color = symbolBorder
+        stroke.strokeWidth = density
+        canvas.drawRoundRect(box, dp(10), dp(10), stroke)
+
+        brand.typeface = brandFont
+        brand.textAlign = Paint.Align.LEFT
+        brand.letterSpacing = 0.18f
+        brand.textSize = dp(13)
+        canvas.drawText("COUNTDOWN", size + dp(11), dp(15), brand)
+        brand.letterSpacing = 0.3f
+        brand.textSize = dp(10)
+        brand.color = lilac
+        canvas.drawText("RICODESSAU", size + dp(11), dp(29), brand)
+        canvas.restore()
+    }
+
     private fun drawCountdown(canvas: Canvas, state: NewYear) {
-        val unit = min(width / 4f, height / 2.4f)
+        val column = min((innerWidth - dp(28)) / 4f, innerHeight * 0.4f)
+        val title = "Countdown bis ${state.nextYear}"
+        plain.textSize = fit(plain, title, column * 0.32f, innerWidth * 0.85f)
+        val titleSize = plain.textSize
+        val top = centerY - (titleSize * 1.9f + column * TILE_RATIO) / 2
         plain.color = ink
-        plain.textSize = fit(plain, "Countdown bis ${state.nextYear}", unit * 0.3f, width * 0.85f)
-        canvas.drawText("Countdown bis ${state.nextYear}", width / 2f, height / 2f - unit * 0.8f, plain)
-        drawUnits(canvas, state.secondsLeft, height / 2f + unit * 0.2f, unit * 0.62f, gold)
+        canvas.drawText(title, centerX, top + titleSize, plain)
+        drawUnits(canvas, state.secondsLeft, top + titleSize * 1.9f, column)
     }
 
     private fun drawFinal(canvas: Canvas, state: NewYear) {
-        bold.color = gold
-        bold.textSize = min(width, height) * 0.7f
-        val y = height / 2f - (bold.ascent() + bold.descent()) / 2
-        canvas.drawText(state.secondsLeft.toString(), width / 2f, y, bold)
+        display.textSize = min(innerWidth, innerHeight) * 0.7f
+        val y = centerY - (display.ascent() + display.descent()) / 2
+        canvas.drawText(state.secondsLeft.toString(), centerX, y, display)
     }
 
     private fun drawGreeting(canvas: Canvas, state: NewYear) {
-        val base = min(width / 4f, height / 4.2f)
-        bold.color = gold
-        bold.textSize = fit(bold, "Frohes neues", base * 0.9f, width * 0.88f)
-        val line = bold.textSize * 1.1f
-        canvas.drawText("Frohes neues", width / 2f, height / 2f - line * 0.9f, bold)
-        canvas.drawText("Jahr ${state.currentYear}!", width / 2f, height / 2f + line * 0.1f, bold)
+        val column = min((innerWidth - dp(28)) / 4f, innerHeight * 0.26f)
+        display.textSize = fit(display, "Frohes neues", innerHeight * 0.17f, innerWidth * 0.88f)
+        val big = display.textSize
+        val small = max(big * 0.26f, dp(15))
+        val top = centerY - (big * 2.15f + small * 2.2f + column * TILE_RATIO) / 2
+        canvas.drawText("Frohes neues", centerX, top + big * 0.8f, display)
+        canvas.drawText("Jahr ${state.currentYear}!", centerX, top + big * 1.88f, display)
         plain.color = ink
-        plain.textSize = base * 0.2f
-        canvas.drawText("Bis ${state.nextYear} sind es noch", width / 2f, height / 2f + line * 0.75f, plain)
-        drawUnits(canvas, state.secondsLeft, height / 2f + line * 0.75f + base * 0.6f, base * 0.38f, ink)
+        plain.textSize = small
+        canvas.drawText("Bis ${state.nextYear} sind es noch", centerX, top + big * 2.15f + small * 1.2f, plain)
+        drawUnits(canvas, state.secondsLeft, top + big * 2.15f + small * 2.2f, column)
     }
 
-    private fun drawUnits(canvas: Canvas, seconds: Long, baseline: Float, size: Float, color: Int) {
+    /** Vier Kacheln nebeneinander, jede [column] breit inklusive Abstand. */
+    private fun drawUnits(canvas: Canvas, seconds: Long, top: Float, column: Float) {
         val days = seconds / 86400
         val values = listOf(
             days.toString() to if (days == 1L) "Tag" else "Tage",
@@ -136,17 +256,21 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
             two(seconds / 60 % 60) to "Minuten",
             two(seconds % 60) to "Sekunden",
         )
-        // Auf breiten Bildschirmen nicht zu weit auseinanderziehen.
-        val column = min(width / 4.3f, size * 2.6f)
-        bold.color = color
-        bold.textSize = fit(bold, "000", size, column * 0.9f)
-        val numberSize = bold.textSize
+        val tile = column - dp(8)
+        val tileHeight = column * TILE_RATIO
+        display.textSize = fit(display, "000", column * 0.52f, tile * 0.84f)
+        plain.textSize = fit(plain, "Sekunden", max(column * 0.15f, dp(13)), tile * 0.86f)
         plain.color = muted
-        plain.textSize = fit(plain, "Sekunden", maxOf(numberSize * 0.3f, 13 * density), column * 0.9f)
         values.forEachIndexed { i, (number, label) ->
-            val x = width / 2f + (i - 1.5f) * column
-            canvas.drawText(number, x, baseline, bold)
-            canvas.drawText(label, x, baseline + plain.textSize * 1.6f, plain)
+            val x = centerX + (i - 1.5f) * column
+            box.set(x - tile / 2, top, x + tile / 2, top + tileHeight)
+            fill.color = panel
+            canvas.drawRoundRect(box, dp(14), dp(14), fill)
+            stroke.color = border
+            stroke.strokeWidth = density
+            canvas.drawRoundRect(box, dp(14), dp(14), stroke)
+            canvas.drawText(number, x, top + tileHeight * 0.58f, display)
+            canvas.drawText(label, x, top + tileHeight * 0.83f, plain)
         }
     }
 
@@ -172,5 +296,9 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
             explode(event.getX(event.actionIndex), event.getY(event.actionIndex))
         }
         return true
+    }
+
+    private companion object {
+        const val TILE_RATIO = 1.05f
     }
 }

@@ -10,3 +10,8 @@ sleep 12; adb exec-out screencap -p > shots/3.png
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1; sleep 4; adb exec-out screencap -p > shots/4.png
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
+adb shell settings put system user_rotation 0
+adb shell am start -W -n de.ricodessau.countdown/.WidgetTest; sleep 4; adb exec-out screencap -p > shots/5.png
+adb shell am force-stop de.ricodessau.countdown; adb shell settings put system user_rotation 1
+adb shell am start -W -n $A --ei test 90000; sleep 3; adb exec-out screencap -p > shots/6.png
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt

@@ -28,5 +28,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/countdown_widget" />
         </receiver>
+        <activity android:name=".WidgetTest" android:exported="true" />
     </application>
 </manifest>
