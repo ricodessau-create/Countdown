@@ -11,8 +11,8 @@ android {
         applicationId = "de.ricodessau.countdown"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     // Fester Debug-Schlüssel, damit Updates über die installierte App passen.

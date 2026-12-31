@@ -17,7 +17,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:text="365"
-        android:textColor="@color/gold"
+        android:textColor="@color/cyan"
         android:textStyle="bold" />
 
     <TextView
