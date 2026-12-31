@@ -64,9 +64,8 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         context.getColor(R.color.symbol_top), context.getColor(R.color.symbol_bottom), Shader.TileMode.CLAMP,
     )
     private val symbolBorder = context.getColor(R.color.symbol_border)
-    private val orbit = LinearGradient(dp(-22), 0f, dp(22), 0f, purple, cyan, Shader.TileMode.CLAMP)
+    private val symbol = checkNotNull(context.getDrawable(R.drawable.ic_foreground))
     private val brandFont = Typeface.create("sans-serif-black", Typeface.NORMAL)
-    private val symbolFont = Typeface.create("sans-serif-black", Typeface.ITALIC)
 
     private var glows = emptyList<Shader>()
     private val stars = List(90) {
@@ -181,24 +180,9 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         canvas.drawRoundRect(box, dp(10), dp(10), fill)
         fill.shader = null
 
-        canvas.save()
-        canvas.clipRect(box)
-        canvas.translate(size / 2, size / 2)
-        canvas.rotate(-28f)
-        box.set(-dp(22), -dp(8), dp(22), dp(8))
-        stroke.color = Color.WHITE // volle Deckkraft für den Verlauf
-        stroke.shader = orbit
-        stroke.strokeWidth = dp(2)
-        canvas.drawOval(box, stroke)
-        stroke.shader = null
-        canvas.restore()
-
-        brand.typeface = symbolFont
-        brand.textAlign = Paint.Align.CENTER
-        brand.letterSpacing = 0f
-        brand.textSize = dp(22)
-        brand.color = ink
-        canvas.drawText("C", size / 2, size / 2 - (brand.ascent() + brand.descent()) / 2, brand)
+        // Das Icon-Symbol sitzt in den mittleren zwei Dritteln der Vektorgrafik.
+        symbol.setBounds((-size / 4).toInt(), (-size / 4).toInt(), (size * 1.25f).toInt(), (size * 1.25f).toInt())
+        symbol.draw(canvas)
 
         box.set(0f, 0f, size, size)
         stroke.color = symbolBorder
@@ -209,6 +193,7 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         brand.textAlign = Paint.Align.LEFT
         brand.letterSpacing = 0.18f
         brand.textSize = dp(13)
+        brand.color = ink
         canvas.drawText("COUNTDOWN", size + dp(11), dp(15), brand)
         brand.letterSpacing = 0.3f
         brand.textSize = dp(10)
