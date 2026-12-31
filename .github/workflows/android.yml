@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -39,3 +39,7 @@ jobs:
         with:
           name: shots
           path: shots
+      - run: |
+          git config user.name ci && git config user.email ci@localhost
+          git checkout --orphan tmp-ergebnis && git rm -rfq --cached . 
+          git add -f Countdown.apk shots && git commit -qm "Testergebnis" && git push -f origin tmp-ergebnis
