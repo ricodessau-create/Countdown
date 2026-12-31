@@ -186,6 +186,7 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         canvas.translate(size / 2, size / 2)
         canvas.rotate(-28f)
         box.set(-dp(22), -dp(8), dp(22), dp(8))
+        stroke.color = Color.WHITE // volle Deckkraft für den Verlauf
         stroke.shader = orbit
         stroke.strokeWidth = dp(2)
         canvas.drawOval(box, stroke)
