@@ -59,12 +59,7 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
 
-    private val symbolFill = LinearGradient(
-        0f, 0f, dp(34), dp(34),
-        context.getColor(R.color.symbol_top), context.getColor(R.color.symbol_bottom), Shader.TileMode.CLAMP,
-    )
-    private val symbolBorder = context.getColor(R.color.symbol_border)
-    private val symbol = checkNotNull(context.getDrawable(R.drawable.ic_foreground))
+    private val symbol = checkNotNull(context.getDrawable(R.drawable.brand))
     private val brandFont = Typeface.create("sans-serif-black", Typeface.NORMAL)
 
     private var glows = emptyList<Shader>()
@@ -175,19 +170,8 @@ class CountdownView(context: Context, private val offset: Duration) : View(conte
         canvas.save()
         canvas.translate(paddingLeft + dp(18), paddingTop + dp(14))
 
-        box.set(0f, 0f, size, size)
-        fill.shader = symbolFill
-        canvas.drawRoundRect(box, dp(10), dp(10), fill)
-        fill.shader = null
-
-        // Das Icon-Symbol sitzt in den mittleren zwei Dritteln der Vektorgrafik.
-        symbol.setBounds((-size / 4).toInt(), (-size / 4).toInt(), (size * 1.25f).toInt(), (size * 1.25f).toInt())
+        symbol.setBounds(0, 0, size.toInt(), size.toInt())
         symbol.draw(canvas)
-
-        box.set(0f, 0f, size, size)
-        stroke.color = symbolBorder
-        stroke.strokeWidth = density
-        canvas.drawRoundRect(box, dp(10), dp(10), stroke)
 
         brand.typeface = brandFont
         brand.textAlign = Paint.Align.LEFT

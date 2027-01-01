@@ -10,7 +10,4 @@
     <color name="blue">#39A9FF</color>
     <color name="cyan">#45E1FF</color>
     <color name="lilac">#A77CFF</color>
-    <color name="symbol_top">#121B43</color>
-    <color name="symbol_bottom">#080D20</color>
-    <color name="symbol_border">#A65197FF</color>
 </resources>
